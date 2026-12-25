@@ -20,6 +20,7 @@ import mimetypes
 import os
 import re
 import tempfile
+import threading
 import traceback
 from dataclasses import asdict
 from http import HTTPStatus
@@ -48,6 +49,8 @@ ROOT_DIR = Path(__file__).resolve().parent
 WEB_DIR = ROOT_DIR / "web"
 SAMPLES_DIR = ROOT_DIR / "samples"
 MAX_UPLOAD_BYTES = 18 * 1024 * 1024  # 18 MB
+# Serialize heavy CV/MediaPipe jobs to keep peak RAM safely inside 512 MB free containers.
+_PIPELINE_LOCK = threading.Lock()
 
 
 def _b64_u8(arr: np.ndarray) -> str:
@@ -124,7 +127,7 @@ def _build_config_from_payload(payload: Dict[str, Any]):
         color_mode=ColorMode(color_str),
         background=bg,
         optimize=bool(payload.get("optimize", False)),
-        max_iterations=_safe_int(payload.get("max_iterations"), 4, 1, 6),
+        max_iterations=_safe_int(payload.get("max_iterations"), 3, 1, 6),
         level_head_roll=bool(payload.get("level_head", False)),
         auto_crop=bool(payload.get("auto_crop", True)),
         allow_no_face_fallback=bool(payload.get("allow_no_face_fallback", False)),
@@ -143,7 +146,8 @@ def _run_pipeline_from_payload(payload: Dict[str, Any]) -> RenderResult:
         sample_path = SAMPLES_DIR / safe_name
         if not sample_path.is_file() or sample_path.suffix.lower() not in SUPPORTED_EXTENSIONS:
             raise FileNotFoundError(f"Sample image not found: {safe_name}")
-        return generate_portrait(sample_path, cfg)
+        with _PIPELINE_LOCK:
+            return generate_portrait(sample_path, cfg)
 
     if not image_data or not isinstance(image_data, str):
         raise UnsupportedImageError("Please upload an image or pick a sample portrait.")
@@ -151,14 +155,14 @@ def _run_pipeline_from_payload(payload: Dict[str, Any]) -> RenderResult:
     raw_bytes, ext = _decode_data_url(image_data)
     tmp_path: Optional[Path] = None
     try:
-        # Downscale huge phone uploads (e.g. 4000x3000) to max 1600px side before CV
+        # Downscale huge phone uploads (e.g. 4000x3000) to max 1280px side before CV
         # processing so cloud free-tier containers (512 MB RAM) stay fast & stable.
         from PIL import Image, ImageOps
 
         with Image.open(io.BytesIO(raw_bytes)) as img_raw:
             img = ImageOps.exif_transpose(img_raw)
-            if max(img.size) > 1600:
-                img.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+            if max(img.size) > 1280:
+                img.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
             out_fmt = "PNG" if ext == ".png" else "JPEG"
             save_ext = ".png" if out_fmt == "PNG" else ".jpg"
             buf = io.BytesIO()
@@ -169,7 +173,8 @@ def _run_pipeline_from_payload(payload: Dict[str, Any]) -> RenderResult:
         with tempfile.NamedTemporaryFile(suffix=save_ext, delete=False) as tmp:
             tmp.write(processed_bytes)
             tmp_path = Path(tmp.name)
-        return generate_portrait(tmp_path, cfg)
+        with _PIPELINE_LOCK:
+            return generate_portrait(tmp_path, cfg)
     finally:
         if tmp_path is not None and tmp_path.exists():
             try:
@@ -277,7 +282,10 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
         if filename:
             self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
         self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def _send_json(self, obj: Dict[str, Any], status: int = 200) -> None:
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -385,8 +393,8 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
                 result = _run_pipeline_from_payload(payload)
                 wind_cfg = WindConfig(
                     enabled=True,
-                    fps=_safe_int(payload.get("fps"), 16, 8, 24),
-                    loop_seconds=_safe_float(payload.get("loop_seconds"), 6.0, 2.0, 12.0),
+                    fps=_safe_int(payload.get("fps"), 12, 8, 16),
+                    loop_seconds=_safe_float(payload.get("loop_seconds"), 5.0, 2.0, 8.0),
                     strength=_safe_float(payload.get("wind_strength"), 1.0, 0.0, 2.0),
                     speed=_safe_float(payload.get("wind_speed"), 1.0, 0.3, 2.5),
                     direction="left" if str(payload.get("wind_direction", "right")).lower() == "left" else "right",
@@ -398,7 +406,8 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
                 try:
                     with tempfile.NamedTemporaryFile(suffix=".gif", delete=False) as tmp:
                         tmp_path = Path(tmp.name)
-                    animator.export_gif(tmp_path, gif_fps=wind_cfg.fps, font_size=12)
+                    with _PIPELINE_LOCK:
+                        animator.export_gif(tmp_path, gif_fps=wind_cfg.fps, font_size=10)
                     self._send_bytes(
                         tmp_path.read_bytes(),
                         "image/gif",
@@ -407,6 +416,7 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
                 finally:
                     if tmp_path is not None and tmp_path.exists():
                         tmp_path.unlink(missing_ok=True)
+                    gc.collect()
                 return
 
             self._send_json({"error": "Unknown API endpoint."}, status=404)

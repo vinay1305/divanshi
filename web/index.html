@@ -944,8 +944,8 @@
       wind_direction: state.windDir,
       breeze_particles: $("optParticles").checked,
       breathing_shimmer: $("optShimmer").checked,
-      loop_seconds: 6.0,
-      fps: 16,
+      loop_seconds: 5.0,
+      fps: 12,
     };
   }
 
@@ -1079,12 +1079,27 @@
     showError("");
     setLoading(true, "Detecting facial landmarks & shaping expressive eyes…");
     try {
-      const resp = await fetch("/api/generate", {
+      let resp = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(currentPayload()),
       });
-      const data = await resp.json();
+      if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
+        setLoading(true, "Waking up server… retrying in a moment…");
+        await new Promise((r) => setTimeout(r, 3500));
+        resp = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(currentPayload()),
+        });
+      }
+      const rawText = await resp.text();
+      let data = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch (_) {
+        throw new Error(`Server temporarily unavailable (HTTP ${resp.status}). Please try again in a few seconds.`);
+      }
       if (!resp.ok) {
         throw new Error(data.error || "Failed to generate ASCII portrait.");
       }

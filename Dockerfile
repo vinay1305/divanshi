@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     GLOG_minloglevel=3 \
     TF_CPP_MIN_LOG_LEVEL=3 \
     HOST=0.0.0.0 \
-    PORT=7860
+    PORT=10000
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libglib2.0-0 \
@@ -31,6 +31,6 @@ COPY web ./web
 COPY models ./models
 COPY samples ./samples
 
-EXPOSE 7860
+EXPOSE 10000
 
 CMD ["python", "web_app.py", "--host", "0.0.0.0"]

@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import os
 import tempfile
+import threading
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -23,6 +24,11 @@ from .config import FaceAnalysis
 os.environ.setdefault("GLOG_minloglevel", "3")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 os.environ.setdefault("MPLCONFIGDIR", str(Path(tempfile.gettempdir()) / "portrait_ascii_mpl"))
+
+# Lazily cached MediaPipe FaceLandmarker singleton (huge speed + RAM win on servers!).
+_LANDMARKER_LOCK = threading.Lock()
+_CACHED_LANDMARKER = None
+_CACHED_MODEL_PATH: Optional[str] = None
 
 # MediaPipe 468/478-point landmark index groups
 FACE_OVAL_IDX = [
@@ -283,29 +289,46 @@ def _build_masks_from_landmarks(
     return masks, bbox, left_center, right_center
 
 
-def _try_mediapipe_tasks(rgb: np.ndarray) -> Optional[FaceAnalysis]:
-    model_path = _find_landmarker_model()
-    if model_path is None:
-        return None
-    try:
-        import mediapipe as mp
-        from mediapipe.tasks import python as mp_python
-        from mediapipe.tasks.python import vision
-    except (ImportError, OSError):
-        return None
+def _get_cached_landmarker(model_path: Path):
+    """Return a lazily initialized thread-safe MediaPipe FaceLandmarker singleton."""
+    global _CACHED_LANDMARKER, _CACHED_MODEL_PATH
+    model_str = str(model_path)
+    if _CACHED_LANDMARKER is not None and _CACHED_MODEL_PATH == model_str:
+        return _CACHED_LANDMARKER
+    import mediapipe as mp
+    from mediapipe.tasks import python as mp_python
+    from mediapipe.tasks.python import vision
 
     options = vision.FaceLandmarkerOptions(
-        base_options=mp_python.BaseOptions(model_asset_path=str(model_path)),
+        base_options=mp_python.BaseOptions(model_asset_path=model_str),
         output_face_blendshapes=False,
         output_facial_transformation_matrixes=False,
         num_faces=4,
         min_face_detection_confidence=0.45,
         min_face_presence_confidence=0.45,
     )
+    _CACHED_LANDMARKER = vision.FaceLandmarker.create_from_options(options)
+    _CACHED_MODEL_PATH = model_str
+    return _CACHED_LANDMARKER
+
+
+def _try_mediapipe_tasks(rgb: np.ndarray) -> Optional[FaceAnalysis]:
+    model_path = _find_landmarker_model()
+    if model_path is None:
+        return None
+    try:
+        import mediapipe as mp
+    except (ImportError, OSError):
+        return None
+
     h, w = rgb.shape[:2]
     mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(rgb))
-    with vision.FaceLandmarker.create_from_options(options) as detector:
-        result = detector.detect(mp_img)
+    with _LANDMARKER_LOCK:
+        try:
+            detector = _get_cached_landmarker(model_path)
+            result = detector.detect(mp_img)
+        except (OSError, RuntimeError, ValueError):
+            return None
 
     if not result.face_landmarks:
         return None
