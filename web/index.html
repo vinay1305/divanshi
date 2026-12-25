@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Whisper in ASCII · Romantic Portrait Studio</title>
+<style>
+  :root {
+    --bg: #0f0c0b;
+    --panel: rgba(24, 19, 17, 0.88);
+    --panel-elev: rgba(34, 27, 24, 0.92);
+    --border: rgba(232, 196, 172, 0.14);
+    --border-strong: rgba(232, 196, 172, 0.28);
+    --text: #f5ebe3;
+    --muted: #b8a395;
+    --dim: #7f6c61;
+    --accent: #e7b596;
+    --accent-soft: rgba(231, 181, 150, 0.16);
+    --accent-hover: #f0c6ab;
+    --ok: #9bc4a4;
+    --err: #e7968a;
+    --radius: 14px;
+    --shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background:
+      radial-gradient(ellipse 70% 50% at 50% -10%, rgba(196, 128, 92, 0.12), transparent 65%),
+      radial-gradient(ellipse 50% 45% at 95% 100%, rgba(140, 88, 72, 0.08), transparent 65%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 332px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 18px 28px;
+    overflow-y: auto;
+    max-height: 100vh;
+    position: sticky;
+    top: 0;
+    backdrop-filter: blur(16px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--text);
+  }
+
+  .brand span {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .section {
+    margin-bottom: 18px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--muted);
+    margin: 0 0 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Upload zone */
+  .dropzone {
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: 16px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    background: rgba(255, 240, 230, 0.02);
+    position: relative;
+  }
+
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .dropzone input {
+    display: none;
+  }
+
+  .dz-icon {
+    font-size: 20px;
+    margin-bottom: 4px;
+    color: var(--accent);
+  }
+
+  .dz-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .dz-sub {
+    font-size: 11px;
+    color: var(--dim);
+    margin-top: 3px;
+  }
+
+  .preview-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--panel-elev);
+    border: 1px solid var(--border);
+  }
+
+  .preview-row.hidden {
+    display: none;
+  }
+
+  .thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .preview-meta {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .preview-name {
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .preview-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .samples-strip {
+    display: flex;
+    gap: 8px;
+    margin-top: 9px;
+    flex-wrap: wrap;
+  }
+
+  .sample-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px 4px 4px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255, 240, 230, 0.03);
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+
+  .sample-chip:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    background: var(--accent-soft);
+  }
+
+  .sample-chip img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  /* Pill selectors */
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill {
+    border: 1px solid var(--border);
+    background: rgba(255, 240, 230, 0.025);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-family: inherit;
+  }
+
+  .pill:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  .pill.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-hover);
+    font-weight: 500;
+  }
+
+  /* Sliders */
+  .slider-row {
+    margin-bottom: 10px;
+  }
+
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .slider-head strong {
+    color: var(--text);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 4px;
+    cursor: pointer;
+    background: rgba(255, 235, 220, 0.12);
+    border-radius: 99px;
+  }
+
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle input {
+    accent-color: var(--accent);
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+  }
+
+  /* Primary button */
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--panel-elev);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 13px;
+    font-size: 12.5px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(231, 181, 150, 0.14);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, #d89b79, #b9755b);
+    color: #160f0c;
+    border: none;
+    font-weight: 600;
+    padding: 11px 14px;
+    box-shadow: 0 8px 24px rgba(196, 128, 92, 0.25);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #e5ab8b, #c98569);
+    transform: translateY(-1px);
+  }
+
+  .btn-sm {
+    padding: 7px 11px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+
+  /* Stage */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 18px 24px 20px;
+    gap: 14px;
+  }
+
+  .stage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .metrics-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 240, 230, 0.04);
+    border: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .badge strong {
+    color: var(--accent-hover);
+    font-weight: 600;
+  }
+
+  .badge.ok strong {
+    color: var(--ok);
+  }
+
+  .canvas-card {
+    flex: 1;
+    min-height: 460px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: #141110;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.25s ease;
+    padding: 18px;
+  }
+
+  .canvas-card.light-theme {
+    background: #f8f4ee;
+  }
+
+  canvas#portraitCanvas {
+    max-width: 100%;
+    max-height: calc(100vh - 170px);
+    display: block;
+  }
+
+  .orig-peek {
+    position: absolute;
+    inset: 18px;
+    width: calc(100% - 36px);
+    height: calc(100% - 36px);
+    object-fit: contain;
+    border-radius: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    background: rgba(15, 12, 11, 0.92);
+  }
+
+  .orig-peek.visible {
+    opacity: 1;
+  }
+
+  .empty-state {
+    text-align: center;
+    max-width: 380px;
+    color: var(--muted);
+    padding: 20px;
+  }
+
+  .empty-state h2 {
+    margin: 0 0 8px;
+    font-family: Georgia, serif;
+    font-weight: 500;
+    color: var(--text);
+    font-size: 22px;
+  }
+
+  .empty-state p {
+    margin: 0 0 18px;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 12, 11, 0.72);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text);
+    font-size: 13px;
+    z-index: 10;
+  }
+
+  .loading-overlay.hidden {
+    display: none;
+  }
+
+  .spinner {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(231, 181, 150, 0.2);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .error-banner {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(231, 150, 138, 0.35);
+    background: rgba(231, 150, 138, 0.12);
+    color: var(--err);
+    font-size: 12.5px;
+    display: none;
+  }
+
+  .error-banner.visible {
+    display: block;
+  }
+
+  .stage-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .action-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    background: rgba(32, 25, 22, 0.96);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.22s, transform 0.22s;
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 960px) {
+    .app {
+      grid-template-columns: 1fr;
+    }
+    .sidebar {
+      max-height: none;
+      position: static;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+    canvas#portraitCanvas {
+      max-height: 70vh;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Whisper in ASCII</h1>
+      <span>Studio</span>
+    </div>
+
+    <!-- Upload -->
+    <div class="section">
+      <div class="section-title">Portrait Photo</div>
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp,image/tiff" />
+        <div class="dz-icon">✦</div>
+        <div class="dz-title">Drop a photo or click to upload</div>
+        <div class="dz-sub">JPG, PNG, WebP, BMP, TIFF · processed locally</div>
+      </div>
+
+      <div class="preview-row hidden" id="previewRow">
+        <img class="thumb" id="previewThumb" alt="Selected photo" />
+        <div class="preview-meta">
+          <div class="preview-name" id="previewName">photo.jpg</div>
+          <div class="preview-sub" id="previewSub">Ready</div>
+        </div>
+      </div>
+
+      <div class="samples-strip" id="samplesStrip"></div>
+    </div>
+
+    <!-- Mode -->
+    <div class="section">
+      <div class="section-title">Rendering Mode</div>
+      <div class="pills" id="modePills">
+        <button class="pill" data-mode="portrait">Portrait</button>
+        <button class="pill active" data-mode="eye_detail">Eye Detail</button>
+        <button class="pill" data-mode="high_res">High-Res</button>
+        <button class="pill" data-mode="classic">Classic</button>
+        <button class="pill" data-mode="extended">Extended</button>
+      </div>
+    </div>
+
+    <!-- Color & Theme -->
+    <div class="section">
+      <div class="section-title">Palette & Backdrop</div>
+      <div class="pills" id="colorPills" style="margin-bottom:8px">
+        <button class="pill active" data-color="true_color">True Color</button>
+        <button class="pill" data-color="warm_sepia">Warm Sepia</button>
+        <button class="pill" data-color="ansi_gray">Grayscale</button>
+        <button class="pill" data-color="none">Plain ASCII</button>
+      </div>
+      <div class="pills" id="bgPills">
+        <button class="pill active" data-bg="dark">Dark Velvet</button>
+        <button class="pill" data-bg="light">Warm Paper</button>
+      </div>
+    </div>
+
+    <!-- Fine Tuning -->
+    <div class="section">
+      <div class="section-title">
+        <span>Fine Tuning</span>
+        <button class="btn btn-sm btn-ghost" id="resetBtn" style="padding:2px 8px;font-size:10.5px;">Reset</button>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Columns (Resolution)</span><strong id="valWidth">128</strong></div>
+        <input type="range" id="optWidth" min="64" max="180" step="2" value="128" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Gamma (Sunlight Recovery)</span><strong id="valGamma">1.00</strong></div>
+        <input type="range" id="optGamma" min="0.70" max="1.45" step="0.02" value="1.00" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Contrast</span><strong id="valContrast">1.05</strong></div>
+        <input type="range" id="optContrast" min="0.75" max="1.45" step="0.02" value="1.05" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Brightness</span><strong id="valBrightness">0.00</strong></div>
+        <input type="range" id="optBrightness" min="-0.20" max="0.20" step="0.01" value="0.00" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Eye & Brow Detail</span><strong id="valEye">1.55</strong></div>
+        <input type="range" id="optEye" min="0.00" max="2.10" step="0.05" value="1.55" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Sharpness</span><strong id="valSharp">0.60</strong></div>
+        <input type="range" id="optSharp" min="0.00" max="1.20" step="0.05" value="0.60" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Background Fade</span><strong id="valBgFade">0.88</strong></div>
+        <input type="range" id="optBgFade" min="0.00" max="1.00" step="0.02" value="0.88" />
+      </div>
+
+      <div class="toggle-grid">
+        <label class="toggle"><input type="checkbox" id="optOptimize" checked /> Auto-optimize</label>
+        <label class="toggle"><input type="checkbox" id="optLevelHead" /> Level head</label>
+        <label class="toggle"><input type="checkbox" id="optCrop" checked /> Smart crop</label>
+        <label class="toggle"><input type="checkbox" id="optNoFace" /> No-face fallback</label>
+      </div>
+    </div>
+
+    <!-- Romantic Wind Animation -->
+    <div class="section">
+      <div class="section-title">Romantic Wind Breeze</div>
+      <div class="pills" id="windDirPills" style="margin-bottom:10px">
+        <button class="pill active" data-dir="right">Flow → Right</button>
+        <button class="pill" data-dir="left">← Flow Left</button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Breeze Strength</span><strong id="valWindStr">1.05</strong></div>
+        <input type="range" id="optWindStr" min="0.00" max="2.00" step="0.05" value="1.05" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Breeze Speed</span><strong id="valWindSpd">1.00</strong></div>
+        <input type="range" id="optWindSpd" min="0.30" max="2.20" step="0.05" value="1.00" />
+      </div>
+      <div class="toggle-grid">
+        <label class="toggle"><input type="checkbox" id="optParticles" checked /> Breeze motes</label>
+        <label class="toggle"><input type="checkbox" id="optShimmer" checked /> Hair shimmer</label>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="generateBtn" disabled>Generate Portrait</button>
+  </aside>
+
+  <!-- MAIN STAGE -->
+  <main class="stage">
+    <div class="stage-header">
+      <div class="metrics-strip" id="metricsStrip">
+        <span class="badge">Upload any portrait to begin</span>
+      </div>
+      <div class="action-group">
+        <button class="btn btn-sm btn-ghost" id="peekBtn" disabled>Hold to Peek Original</button>
+      </div>
+    </div>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <div class="canvas-card" id="canvasCard">
+      <div class="empty-state" id="emptyState">
+        <h2>A living portrait in characters</h2>
+        <p>
+          Upload a photograph on the left — or pick a sample portrait — and watch facial
+          landmarks, expressive eyes, and gentle wind waves come alive right in your browser.
+        </p>
+        <button class="btn btn-primary" id="emptyUploadBtn" style="width:auto;padding:11px 22px;">
+          Choose a Portrait Photo
+        </button>
+      </div>
+
+      <canvas id="portraitCanvas" style="display:none;"></canvas>
+      <img class="orig-peek" id="origPeek" alt="Original portrait comparison" />
+
+      <div class="loading-overlay hidden" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div id="loadingText">Mapping facial landmarks & calibrating tones…</div>
+      </div>
+    </div>
+
+    <div class="stage-footer">
+      <div class="action-group">
+        <button class="btn btn-sm" id="playPauseBtn" disabled>⏸ Pause Wind</button>
+        <span style="font-size:11.5px;color:var(--dim);">Space pauses · eyes stay locked</span>
+      </div>
+
+      <div class="action-group">
+        <button class="btn btn-sm" id="copyTxtBtn" disabled>Copy ASCII</button>
+        <button class="btn btn-sm" id="dlTxtBtn" disabled>TXT</button>
+        <button class="btn btn-sm" id="dlHtmlBtn" disabled>HTML</button>
+        <button class="btn btn-sm" id="dlPngBtn" disabled>PNG</button>
+        <button class="btn btn-sm" id="dlGifBtn" disabled style="border-color:var(--accent);color:var(--accent-hover);">Animated GIF</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const MODE_DEFAULTS = {
+    portrait:   { width: 100, gamma: 0.96, contrast: 1.12, brightness: 0.01, eye: 1.25, sharp: 0.50, bgFade: 0.85 },
+    eye_detail: { width: 128, gamma: 0.95, contrast: 1.15, brightness: 0.01, eye: 1.60, sharp: 0.64, bgFade: 0.85 },
+    high_res:   { width: 160, gamma: 0.96, contrast: 1.12, brightness: 0.01, eye: 1.35, sharp: 0.55, bgFade: 0.84 },
+    classic:    { width: 100, gamma: 0.96, contrast: 1.14, brightness: 0.01, eye: 1.25, sharp: 0.50, bgFade: 0.84 },
+    extended:   { width: 124, gamma: 0.96, contrast: 1.12, brightness: 0.01, eye: 1.35, sharp: 0.52, bgFade: 0.84 },
+  };
+
+  const state = {
+    mode: "eye_detail",
+    colorMode: "true_color",
+    background: "dark",
+    windDir: "right",
+    imageDataUrl: null,
+    sampleName: null,
+    sourceLabel: "",
+    portrait: null,       // decoded backend result
+    animPlaying: true,
+    animTime: 0,
+    lastRafTs: null,
+    rafId: null,
+    particles: [],
+  };
+
+  // DOM helpers
+  const $ = (id) => document.getElementById(id);
+  const dropzone = $("dropzone");
+  const fileInput = $("fileInput");
+  const canvas = $("portraitCanvas");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const canvasCard = $("canvasCard");
+  const loadingOverlay = $("loadingOverlay");
+  const loadingText = $("loadingText");
+  const errorBanner = $("errorBanner");
+  const emptyState = $("emptyState");
+  const origPeek = $("origPeek");
+  const toastEl = $("toast");
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2400);
+  }
+
+  function showError(msg) {
+    if (!msg) {
+      errorBanner.classList.remove("visible");
+      errorBanner.textContent = "";
+      return;
+    }
+    errorBanner.textContent = msg;
+    errorBanner.classList.add("visible");
+  }
+
+  function setLoading(flag, text) {
+    loadingOverlay.classList.toggle("hidden", !flag);
+    if (text) loadingText.textContent = text;
+  }
+
+  function decodeBase64U8(b64) {
+    const bin = atob(b64);
+    const len = bin.length;
+    const out = new Uint8Array(len);
+    for (let i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function warmSepiaRGB(lum, bgDark) {
+    const v = Math.max(0, Math.min(1, lum));
+    const disp = bgDark ? (0.16 + 0.84 * v) : (0.04 + 0.68 * v);
+    if (bgDark) {
+      return [
+        Math.round(36 + disp * 212),
+        Math.round(28 + disp * 194),
+        Math.round(26 + disp * 176),
+      ];
+    }
+    return [
+      Math.round(46 + disp * 198),
+      Math.round(34 + disp * 198),
+      Math.round(30 + disp * 192),
+    ];
+  }
+
+  // Deterministic pseudo-random generator for peaceful seamless breeze motes.
+  function mulberry32(seed) {
+    return function() {
+      let t = (seed += 0x6D2B79F5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function buildParticles(cols, mode) {
+    const rand = mulberry32(42);
+    const count = Math.max(12, Math.min(34, Math.floor(cols / 4)));
+    const glyphs = mode === "extended" ? ["·", ".", "'", "`"] : [".", "'", "`", ","];
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      list.push({
+        rowNorm: Math.max(0.03, Math.min(0.97, (i + 0.35 + (rand() * 0.44 - 0.22)) / count)),
+        colOffset: rand(),
+        speedHarm: rand() < 0.66 ? 1 : 2,
+        ampRows: 0.45 + rand() * 0.90,
+        wavePhase: rand() * Math.PI * 2,
+        glyph: glyphs[i % glyphs.length],
+        brightness: 0.28 + rand() * 0.28,
+      });
+    }
+    return list;
+  }
+
+  function bindSlider(inputId, labelId, fmt = (v) => Number(v).toFixed(2)) {
+    const inp = $(inputId);
+    const lbl = $(labelId);
+    const update = () => { lbl.textContent = fmt(inp.value); };
+    inp.addEventListener("input", update);
+    update();
+  }
+
+  bindSlider("optWidth", "valWidth", (v) => String(Math.round(v)));
+  bindSlider("optGamma", "valGamma");
+  bindSlider("optContrast", "valContrast");
+  bindSlider("optBrightness", "valBrightness");
+  bindSlider("optEye", "valEye");
+  bindSlider("optSharp", "valSharp");
+  bindSlider("optBgFade", "valBgFade");
+  bindSlider("optWindStr", "valWindStr");
+  bindSlider("optWindSpd", "valWindSpd");
+
+  function applyModeDefaults(mode) {
+    const d = MODE_DEFAULTS[mode] || MODE_DEFAULTS.eye_detail;
+    $("optWidth").value = d.width; $("valWidth").textContent = String(d.width);
+    $("optGamma").value = d.gamma; $("valGamma").textContent = d.gamma.toFixed(2);
+    $("optContrast").value = d.contrast; $("valContrast").textContent = d.contrast.toFixed(2);
+    $("optBrightness").value = d.brightness; $("valBrightness").textContent = d.brightness.toFixed(2);
+    $("optEye").value = d.eye; $("valEye").textContent = d.eye.toFixed(2);
+    $("optSharp").value = d.sharp; $("valSharp").textContent = d.sharp.toFixed(2);
+    $("optBgFade").value = d.bgFade; $("valBgFade").textContent = d.bgFade.toFixed(2);
+  }
+
+  function setupPills(containerId, dataAttr, onChange) {
+    const box = $(containerId);
+    box.querySelectorAll(".pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        box.querySelectorAll(".pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        onChange(btn.dataset[dataAttr]);
+      });
+    });
+  }
+
+  setupPills("modePills", "mode", (m) => {
+    state.mode = m;
+    applyModeDefaults(m);
+    if (state.imageDataUrl || state.sampleName) generate();
+  });
+
+  setupPills("colorPills", "color", (c) => {
+    state.colorMode = c;
+    if (state.portrait) state.portrait.colorMode = c;
+    if (state.portrait) renderAnimationFrame(state.animTime);
+  });
+
+  setupPills("bgPills", "bg", (b) => {
+    state.background = b;
+    canvasCard.classList.toggle("light-theme", b === "light");
+    if (state.imageDataUrl || state.sampleName) generate();
+  });
+
+  setupPills("windDirPills", "dir", (d) => {
+    state.windDir = d;
+  });
+
+  $("resetBtn").addEventListener("click", () => {
+    applyModeDefaults(state.mode);
+    showToast("Reset to mode defaults");
+  });
+
+  function currentPayload() {
+    return {
+      image_data: state.imageDataUrl,
+      sample_name: state.sampleName,
+      mode: state.mode,
+      color_mode: state.colorMode,
+      background: state.background,
+      width: Number($("optWidth").value),
+      gamma: Number($("optGamma").value),
+      contrast: Number($("optContrast").value),
+      brightness: Number($("optBrightness").value),
+      eye_enhance: Number($("optEye").value),
+      sharpness: Number($("optSharp").value),
+      bg_fade: Number($("optBgFade").value),
+      optimize: $("optOptimize").checked,
+      level_head: $("optLevelHead").checked,
+      auto_crop: $("optCrop").checked,
+      allow_no_face_fallback: $("optNoFace").checked,
+      wind_strength: Number($("optWindStr").value),
+      wind_speed: Number($("optWindSpd").value),
+      wind_direction: state.windDir,
+      breeze_particles: $("optParticles").checked,
+      breathing_shimmer: $("optShimmer").checked,
+      loop_seconds: 6.0,
+      fps: 16,
+    };
+  }
+
+  function enableOutputs(enabled) {
+    ["generateBtn", "playPauseBtn", "copyTxtBtn", "dlTxtBtn", "dlHtmlBtn", "dlPngBtn", "dlGifBtn", "peekBtn"].forEach((id) => {
+      $(id).disabled = !enabled;
+    });
+  }
+
+  function updatePreview(srcUrl, name, sub) {
+    $("previewThumb").src = srcUrl;
+    $("previewName").textContent = name;
+    $("previewSub").textContent = sub;
+    $("previewRow").classList.remove("hidden");
+    origPeek.src = srcUrl;
+    $("generateBtn").disabled = false;
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showError("Please choose an image file (JPG, PNG, WebP, BMP, or TIFF).");
+      return;
+    }
+    showError("");
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      state.imageDataUrl = e.target.result;
+      state.sampleName = null;
+      state.sourceLabel = file.name;
+      updatePreview(state.imageDataUrl, file.name, `${(file.size / 1024).toFixed(0)} KB · ready`);
+      generate();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  $("emptyUploadBtn").addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+  ["dragenter", "dragover"].forEach((evt) => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+  });
+  ["dragleave", "drop"].forEach((evt) => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+    });
+  });
+  dropzone.addEventListener("drop", (e) => {
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleFile(file);
+  });
+
+  // Load sample thumbnails
+  async function loadSamples() {
+    try {
+      const resp = await fetch("/api/samples");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const strip = $("samplesStrip");
+      strip.innerHTML = "";
+      (data.samples || []).forEach((s) => {
+        const chip = document.createElement("button");
+        chip.className = "sample-chip";
+        chip.innerHTML = `<img src="${s.url}" alt="" /><span>Try ${s.label}</span>`;
+        chip.addEventListener("click", () => {
+          state.sampleName = s.name;
+          state.imageDataUrl = null;
+          state.sourceLabel = s.label;
+          updatePreview(s.url, s.name, "Built-in sample");
+          generate();
+        });
+        strip.appendChild(chip);
+      });
+    } catch (_) {}
+  }
+
+  function prepareCanvasMetrics(cols, rows) {
+    // Pick a crisp monospace font size that fits comfortably inside the stage card.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxW = Math.max(420, canvasCard.clientWidth - 40);
+    const maxH = Math.max(320, Math.min(window.innerHeight - 175, 880));
+
+    // Measure advance ratio with Consolas/Courier New fallback.
+    const testFont = '20px Consolas, "Courier New", "DejaVu Sans Mono", monospace';
+    ctx.font = testFont;
+    const advRatio = ctx.measureText("M").width / 20.0;
+    const lineRatio = 1.15;
+
+    const fsByW = maxW / (cols * advRatio);
+    const fsByH = maxH / (rows * lineRatio);
+    const fontSize = Math.max(5.5, Math.min(18, Math.min(fsByW, fsByH)));
+
+    const cellW = fontSize * advRatio;
+    const cellH = fontSize * lineRatio;
+    const cssW = Math.ceil(cols * cellW + 8);
+    const cssH = Math.ceil(rows * cellH + 8);
+
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    canvas.style.width = `${cssW}px`;
+    canvas.style.height = `${cssH}px`;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = `${fontSize.toFixed(2)}px Consolas, "Courier New", "DejaVu Sans Mono", monospace`;
+    ctx.textBaseline = "top";
+    return { cellW, cellH, cssW, cssH, fontSize };
+  }
+
+  function updateMetricsStrip(data) {
+    const m = data.metrics;
+    const fa = data.face_analysis;
+    const ia = data.image_analysis;
+    const lmText = fa.has_iris_landmarks ? "478 Iris Landmarks" : (fa.detected ? fa.backend : "No face");
+    $("metricsStrip").innerHTML = `
+      <span class="badge ok">Score <strong>${m.overall_score.toFixed(1)}</strong></span>
+      <span class="badge">Resemblance <strong>${(m.resemblance_corr * 100).toFixed(1)}%</strong></span>
+      <span class="badge">Eyes <strong>${(m.eye_resemblance * 100).toFixed(1)}%</strong></span>
+      <span class="badge">Softness <strong>${(m.eye_softness_score * 100).toFixed(0)}%</strong></span>
+      <span class="badge">${data.cols}×${data.rows} · ${lmText}</span>
+    `;
+    $("previewSub").textContent = `${ia.width}×${ia.height} · ${ia.exposure_label} · roll ${fa.roll_angle_deg}°`;
+  }
+
+  async function generate() {
+    if (!state.imageDataUrl && !state.sampleName) return;
+    showError("");
+    setLoading(true, "Detecting facial landmarks & shaping expressive eyes…");
+    try {
+      const resp = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(currentPayload()),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error || "Failed to generate ASCII portrait.");
+      }
+
+      const cols = data.cols;
+      const rows = data.rows;
+      const baseChars = data.lines.map((line) => Array.from(line.padEnd(cols, " ").slice(0, cols)));
+
+      state.portrait = {
+        cols,
+        rows,
+        mode: data.mode,
+        colorMode: state.colorMode,
+        background: data.background,
+        ramp: Array.from(data.ramp),
+        baseChars,
+        plainText: data.plain_text,
+        lum: decodeBase64U8(data.lum_b64),
+        rgb: decodeBase64U8(data.rgb_b64),
+        disp: decodeBase64U8(data.disp_b64),
+        shimmer: decodeBase64U8(data.shimmer_b64),
+        hair: decodeBase64U8(data.hair_b64),
+        hairV: decodeBase64U8(data.hair_v_b64),
+        flags: decodeBase64U8(data.flags_b64),
+        charIdx: decodeBase64U8(data.char_idx_b64),
+        appliedConfig: data.applied_config,
+        metrics: data.metrics,
+        face: data.face_analysis,
+        image: data.image_analysis,
+        layout: null,
+      };
+      state.particles = buildParticles(cols, data.mode);
+      state.animTime = 0;
+      state.lastRafTs = null;
+
+      canvasCard.classList.toggle("light-theme", data.background === "light");
+      emptyState.style.display = "none";
+      canvas.style.display = "block";
+      state.portrait.layout = prepareCanvasMetrics(cols, rows);
+      updateMetricsStrip(data);
+      enableOutputs(true);
+
+      // Sync sliders if auto-optimize nudged them? Keep user's sliders clean.
+      if (!state.rafId) {
+        state.rafId = requestAnimationFrame(animationLoop);
+      } else {
+        renderAnimationFrame(state.animTime);
+      }
+      if (data.face_analysis.warnings && data.face_analysis.warnings.length > 0) {
+        showToast(data.face_analysis.warnings[0]);
+      }
+    } catch (err) {
+      showError(err.message || String(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  $("generateBtn").addEventListener("click", generate);
+
+  function renderAnimationFrame(tSec) {
+    const p = state.portrait;
+    if (!p || !p.layout) return;
+
+    const { cols, rows, ramp, baseChars, lum, rgb, disp, shimmer, hair, hairV, flags, charIdx } = p;
+    const { cellW, cellH, cssW, cssH } = p.layout;
+    const bgDark = p.background === "dark";
+    const bgHex = bgDark ? "#141110" : "#f8f4ee";
+    const defaultFg = bgDark ? "#eee4da" : "#2a211e";
+
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    const loopS = 6.0;
+    const speed = Number($("optWindSpd").value);
+    const strength = Number($("optWindStr").value);
+    const useShimmer = $("optShimmer").checked;
+    const useParticles = $("optParticles").checked;
+    const s = state.windDir === "left" ? -1.0 : 1.0;
+    const phase = (((2 * Math.PI * tSec * speed) / loopS) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+    const gust = 0.72 + 0.28 * Math.sin(phase + 0.6);
+    const rampLen = ramp.length;
+    const signS = bgDark ? 1 : -1;
+
+    // Optional delicate breeze motes map keyed by flat cell index.
+    let moteMap = null;
+    if (useParticles && strength > 0.02) {
+      moteMap = new Map();
+      const normPhase = phase / (2 * Math.PI);
+      for (let i = 0; i < state.particles.length; i++) {
+        const pt = state.particles[i];
+        let u = (pt.colOffset + s * pt.speedHarm * normPhase) % 1.0;
+        if (u < 0) u += 1.0;
+        const c = Math.round(u * (cols - 1));
+        const r = Math.round(pt.rowNorm * (rows - 1) + Math.sin(phase * pt.speedHarm + pt.wavePhase) * pt.ampRows);
+        if (r >= 0 && r < rows && c >= 0 && c < cols) {
+          const fidx = r * cols + c;
+          if ((flags[fidx] & 4) !== 0) {
+            moteMap.set(fidx, pt);
+          }
+        }
+      }
+    }
+
+    const colorMode = p.colorMode;
+    let lastStyle = "";
+
+    for (let r = 0; r < rows; r++) {
+      const ny = r / Math.max(rows - 1, 1);
+      const yPos = 4 + r * cellH;
+      const rowOff = r * cols;
+
+      for (let c = 0; c < cols; c++) {
+        const idx = rowOff + c;
+        const flag = flags[idx];
+        const eyeLocked = (flag & 1) !== 0;
+        const faceLocked = (flag & 2) !== 0;
+
+        let ch = baseChars[r][c];
+        let pixLum = lum[idx] / 255.0;
+        let rr = rgb[idx * 3];
+        let gg = rgb[idx * 3 + 1];
+        let bb = rgb[idx * 3 + 2];
+
+        if (!faceLocked && strength > 0.01) {
+          const nx = c / Math.max(cols - 1, 1);
+          const dW = (disp[idx] / 255.0) * 1.25;
+          if (dW > 0.01) {
+            const w1 = Math.sin(phase - s * nx * 5.2 + ny * 2.4);
+            const w2 = Math.sin(2.0 * phase - s * nx * 9.0 - ny * 4.2 + 1.1);
+            const lean = s * (0.45 * strength) * (0.55 + 0.45 * Math.sin(phase - ny * 2.0));
+            const dx = ((0.68 * w1 + 0.32 * w2) * gust * (1.85 * strength) + lean) * dW;
+
+            const vw1 = Math.sin(phase + s * nx * 3.8 + ny * 3.0 + 0.9);
+            const vw2 = Math.cos(2.0 * phase - s * nx * 5.4 + ny * 2.1);
+            const hvW = hairV[idx] / 255.0;
+            const dy = (0.65 * vw1 + 0.35 * vw2) * gust * (0.52 * strength) * Math.max(hvW, dW * 0.32);
+
+            const sx = Math.max(0, Math.min(cols - 1, Math.round(c - dx)));
+            const sy = Math.max(0, Math.min(rows - 1, Math.round(r - dy)));
+            const sIdx = sy * cols + sx;
+            ch = baseChars[sy][sx];
+            pixLum = lum[sIdx] / 255.0;
+            rr = rgb[sIdx * 3];
+            gg = rgb[sIdx * 3 + 1];
+            bb = rgb[sIdx * 3 + 2];
+
+            if (useShimmer && dW > 0.25 && rampLen >= 12) {
+              const glow = (0.55 * Math.sin(phase - s * nx * 6.5 + ny * 3.2) + 0.45 * Math.sin(2.0 * phase - s * nx * 10.5 - ny * 1.8)) * gust;
+              const shift = Math.max(-1, Math.min(1, Math.round(glow * 0.65 * Math.min(strength, 1.6))));
+              const baseI = charIdx[sIdx];
+              if (shift !== 0 && baseI > 0 && baseI < 255) {
+                const newI = Math.max(1, Math.min(rampLen - 1, baseI + signS * shift));
+                ch = ramp[newI];
+              }
+              const sW = shimmer[idx] / 255.0;
+              const hM = hair[idx] / 255.0;
+              const delta = glow * sW * (0.045 * strength) + Math.max(glow, 0) * hM * (0.036 * strength);
+              if (bgDark) {
+                pixLum = Math.max(0, Math.min(1, pixLum + delta));
+                const boost = delta * 26;
+                rr = Math.max(0, Math.min(255, rr + boost));
+                gg = Math.max(0, Math.min(255, gg + boost));
+                bb = Math.max(0, Math.min(255, bb + boost));
+              } else {
+                pixLum = Math.max(0, Math.min(1, pixLum - delta * 0.65));
+              }
+            }
+          }
+        } else if (useShimmer && !eyeLocked && strength > 0.01) {
+          // Very subtle living breath on cheeks/forehead (ZERO inside eyes/brows!).
+          const nx = c / Math.max(cols - 1, 1);
+          const glow = Math.sin(phase - s * nx * 5.0 + ny * 2.5) * gust;
+          const delta = glow * (shimmer[idx] / 255.0) * (0.024 * strength);
+          if (bgDark) pixLum = Math.max(0, Math.min(1, pixLum + delta));
+        }
+
+        // Delicate floating breeze motes in quiet open cells.
+        if (moteMap && (ch === " " || ch === "." || ch === "'" || ch === "`")) {
+          const mote = moteMap.get(idx);
+          if (mote) {
+            ch = mote.glyph;
+            pixLum = bgDark ? Math.max(pixLum, mote.brightness) : Math.min(pixLum, 1 - mote.brightness * 0.65);
+          }
+        }
+
+        if (ch === " ") continue;
+
+        let style = defaultFg;
+        if (colorMode === "warm_sepia") {
+          const [sr, sg, sb] = warmSepiaRGB(pixLum, bgDark);
+          style = `rgb(${sr},${sg},${sb})`;
+        } else if (colorMode === "ansi_gray") {
+          const d = bgDark ? (0.22 + 0.78 * pixLum) : (0.08 + 0.72 * pixLum);
+          const gv = Math.round(Math.max(0, Math.min(1, d)) * 255);
+          style = `rgb(${gv},${gv},${gv})`;
+        } else if (colorMode === "true_color") {
+          let tr, tg, tb;
+          if (bgDark) {
+            tr = Math.min(255, Math.round(rr * 1.04 + 10));
+            tg = Math.min(255, Math.round(gg * 1.03 + 8));
+            tb = Math.min(255, Math.round(bb * 1.02 + 8));
+          } else {
+            tr = Math.max(0, Math.round(rr * 0.78));
+            tg = Math.max(0, Math.round(gg * 0.76));
+            tb = Math.max(0, Math.round(bb * 0.74));
+          }
+          style = `rgb(${tr},${tg},${tb})`;
+        }
+
+        if (style !== lastStyle) {
+          ctx.fillStyle = style;
+          lastStyle = style;
+        }
+        ctx.fillText(ch, 4 + c * cellW, yPos);
+      }
+    }
+  }
+
+  function animationLoop(ts) {
+    if (state.lastRafTs == null) state.lastRafTs = ts;
+    const dt = Math.min(0.1, (ts - state.lastRafTs) / 1000);
+    state.lastRafTs = ts;
+    if (state.animPlaying) {
+      state.animTime += dt;
+    }
+    if (state.portrait) {
+      renderAnimationFrame(state.animTime);
+    }
+    state.rafId = requestAnimationFrame(animationLoop);
+  }
+
+  function togglePlayPause() {
+    if (!state.portrait) return;
+    state.animPlaying = !state.animPlaying;
+    $("playPauseBtn").textContent = state.animPlaying ? "⏸ Pause Wind" : "▶ Resume Wind";
+  }
+
+  $("playPauseBtn").addEventListener("click", togglePlayPause);
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") {
+      e.preventDefault();
+      togglePlayPause();
+    }
+  });
+
+  // Hold to peek original
+  const peekBtn = $("peekBtn");
+  const showPeek = () => { if (origPeek.src) origPeek.classList.add("visible"); };
+  const hidePeek = () => origPeek.classList.remove("visible");
+  peekBtn.addEventListener("mousedown", showPeek);
+  peekBtn.addEventListener("touchstart", (e) => { e.preventDefault(); showPeek(); });
+  window.addEventListener("mouseup", hidePeek);
+  window.addEventListener("touchend", hidePeek);
+
+  // Resize canvas cleanly
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (state.portrait) {
+        state.portrait.layout = prepareCanvasMetrics(state.portrait.cols, state.portrait.rows);
+        renderAnimationFrame(state.animTime);
+      }
+    }, 120);
+  });
+
+  // Exports
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  $("copyTxtBtn").addEventListener("click", async () => {
+    if (!state.portrait) return;
+    try {
+      await navigator.clipboard.writeText(state.portrait.plainText);
+      showToast("Copied ASCII portrait to clipboard");
+    } catch (_) {
+      showError("Clipboard copy failed — try downloading TXT instead.");
+    }
+  });
+
+  $("dlTxtBtn").addEventListener("click", () => {
+    if (!state.portrait) return;
+    downloadBlob(new Blob([state.portrait.plainText + "\n"], { type: "text/plain;charset=utf-8" }), `ascii_portrait_${state.mode}.txt`);
+    showToast("Downloaded plain-text portrait");
+  });
+
+  async function serverExport(endpoint, filename, label) {
+    if (!state.imageDataUrl && !state.sampleName) return;
+    showError("");
+    setLoading(true, label);
+    try {
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(currentPayload()),
+      });
+      if (!resp.ok) {
+        let errText = "Export failed.";
+        try {
+          const j = await resp.json();
+          errText = j.error || errText;
+        } catch (_) {}
+        throw new Error(errText);
+      }
+      const blob = await resp.blob();
+      downloadBlob(blob, filename);
+      showToast(`Downloaded ${filename}`);
+    } catch (err) {
+      showError(err.message || String(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  $("dlHtmlBtn").addEventListener("click", () => serverExport("/api/export-html", `ascii_portrait_${state.mode}.html`, "Preparing HTML preview…"));
+  $("dlPngBtn").addEventListener("click", () => serverExport("/api/export-png", `ascii_portrait_${state.mode}.png`, "Rendering high-res PNG snapshot…"));
+  $("dlGifBtn").addEventListener("click", () => serverExport("/api/export-gif", `ascii_portrait_wind_${state.mode}.gif`, "Rendering seamless looping wind GIF (takes ~15–25 s)…"));
+
+  loadSamples();
+})();
+</script>
+</body>
+</html>
