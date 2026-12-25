@@ -291,7 +291,7 @@ def _try_mediapipe_tasks(rgb: np.ndarray) -> Optional[FaceAnalysis]:
         import mediapipe as mp
         from mediapipe.tasks import python as mp_python
         from mediapipe.tasks.python import vision
-    except ImportError:
+    except (ImportError, OSError):
         return None
 
     options = vision.FaceLandmarkerOptions(
@@ -360,7 +360,7 @@ def _try_mediapipe_tasks(rgb: np.ndarray) -> Optional[FaceAnalysis]:
 def _try_mediapipe_solutions(rgb: np.ndarray) -> Optional[FaceAnalysis]:
     try:
         import mediapipe as mp
-    except ImportError:
+    except (ImportError, OSError):
         return None
     if not hasattr(mp, "solutions") or not hasattr(mp.solutions, "face_mesh"):
         return None

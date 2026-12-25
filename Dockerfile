@@ -10,7 +10,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libglib2.0-0 \
     libgl1 \
+    libegl1 \
+    libgles2 \
     libgomp1 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+    libx11-6 \
     fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
